@@ -1,5 +1,3 @@
-const GEMINI_API_KEY = "api key"; // 
-
 const STORAGE_KEYS = {
     ingredients: "fridge2table_ingredients",
     budgetLimit: "fridge2table_budget_limit",
@@ -244,6 +242,12 @@ async function generateRecipe() {
         return;
     }
 
+    const apiKEY = getGeminiApiKey();
+    if (!apiKEY) {
+        resultBox.textContent = "API 키가 입력되지 않아 레시피를 생활할 수 있습니다.";
+        return;
+    }
+
     const ingredientText = ingredients
         .map(item => `${item.name} (${item.quantity})`)
         .join(", ");
@@ -262,7 +266,7 @@ ${preference ? 추가 요청사항: ${preference} : ""}
 
     try {
         const response = await fetch(
-            https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)},
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
             {
                 method: "POST",
                 headers: {
@@ -303,4 +307,15 @@ function escapeHtml(text) {
     const div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
+}
+
+function getGeminiApiKey() {
+    let apiKey = localStorage.getItem("fridge2table_gemini_api_key");
+    if (!apiKey) {
+        apiKey = prompt("Gemini API Key를 입력해주세요: ");
+        if (apiKey && apiKey.trim()) {
+            localStorage.setItem("fridge2table_gemini_api_key", apiKey.trim());
+        }
+    }
+    return apiKey ? apiKey.trim() : "";
 }
