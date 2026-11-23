@@ -7,18 +7,154 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Fridge2Table</h1>
-    <p>냉장고 재료를 입력하고 맞춤형 레시피와 예산을 관리하세요!</p>
-    
-    <div class="input-section">
-        <input type="text" id="ingredientInput" placeholder="재료 입력 (예: 계란, 양파)">
-        <input type="text" id="quantityInput" placeholder="수량 입력 (예: 1개, 500g)">
-        <button onclick="addIngredient()">재료 추가</button>
+    <div class="app-container">
+        <!-- left sidebar -->
+        <aside class="sidebar">
+            <div class="brand-icon" title="Fridge2Table">🧊</div>
+            <nav class="nav-menu">
+                <a href="#dashboard" class="nav-item active">
+                    <span class="nav-icon">⊞</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#fridgeCard" class="nav-item">
+                    <span class="nav-icon">🚪</span>
+                    <span>Fridge</span>
+                </a>
+                <a href="#budgetCard" class="nav-item">
+                    <span class="nav-icon">💳</span>
+                    <span>Budget</span>
+                </a>
+                <a href="#recipeCard" class="nav-item">
+                    <span class="nav-icon">📖</span>
+                    <span>Recipes</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- main area -->
+        <div class="main-wrapper" id="dashboard">
+            <!-- top bar -->
+            <header class="top-bar">
+                <div class="top-title-group">
+                    <h1>Fridge2Table</h1>
+                    <span>냉장고 재료 관리 &middot; 예산 트래커 &middot; AI 레시피 추천</span>
+                </div>
+                <div class="top-actions">
+                    <div class="avatar">🧑‍🍳</div>
+                    <button type="button" class="bell-btn" title="알림">🔔</button>
+                </div>
+            </header>
+
+            <!-- 2-column grid -->
+            <main class="dashboard-grid">
+                <!-- left column: fridge inventory -->
+                <section class="card inventory-card" id="fridgeCard">
+                    <div class="card-header">
+                        <h2>FRIDGE INVENTORY (내 냉장고 재료)</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-row">
+                            <input type="text" id="ingredientInput" placeholder="재료 (예: 계란, 양파)">
+                            <input type="text" id="quantityInput" placeholder="수량 (예: 2개)">
+                            <button type="button" onclick="addIngredient()">추가</button>
+                        </div>
+
+                        <!-- user added list -->
+                        <ul id="ingredientList" class="item-list"></ul>
+                    </div>
+                </section>
+
+                <!-- right colum: budget + ai recipe-->
+                <div class="right-column">
+                    <!-- top right: budget tracker -->
+                    <section class="card budget-card" id="budgetCard">
+                        <div class="card-header">
+                            <h2>MONTHLY BUDGET TRACKER (식비 예산 관리)</h2>
+                            <span class="menu-dots">⋮</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="budget-top-layout">
+                                <!-- chart (donut) -->
+                                <div class="donut-section">
+                                    <span class="sub-label">BUDGET USED</span>
+                                    <div class="donut-chart" id="budgetDonut">
+                                        <div class="donut-inner">
+                                            <small>사용 비율</small>
+                                            <span id="budgetRatioText">₩0 / ₩0</span>
+                                            <strong id="budgetPercentText">0%</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="trend-section">
+                                    <span class="sub-label">SPENDING TREND</span>
+                                    <svg class="trend-svg" viewBox="0 0 300 65" preserveAspectRatio="none">
+                                        <defs>
+                                            <linearGradient id="sageGrad" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stop-color="#87a98d" stop-opacity="0.45"/>
+                                                <stop offset="100%" stop-color="#87a98d" stop-opacity="0.0"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <path d="M0,50 Q45,18 90,32 T180,38 T255,22 T300,12 L300,65 L0,65 Z" fill="url(#sageGrad)"/>
+                                        <path d="M0,50 Q45,18 90,32 T180,38 T255,22 T300,12" fill="none" stroke="#6f9276" stroke-width="2.5"/>
+                                    </svg>
+
+                                    <div class="budget-stats-row">
+                                        <div>
+                                            <span class="sub-label">남은 예산 (REMAINING)</span>
+                                            <div class="stat-value" id="remainingBudgetText">₩0</div>
+                                        </div>
+                                        <div class="budget-limit-form">
+                                            <input type="number" id="budgetLimitInput" placeholder="월 예산 (₩)" min="0">
+                                            <button type="button" class="sage-pill-btn" onclick="setBudgetLimit()">예산 설정</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- add and list expenses -->
+                            <div class="expense-divider"></div>
+                            <div class="input-row">
+                                <input type="text" id="expenseTitleInput" placeholder="지출 내역 (예: 마트 장보기)">
+                                <input type="number" id="expenseAmountInput" placeholder="금액 (₩)" min="1">
+                                <button type="button" onclick="addExpense()">지출 추가</button>
+                            </div>
+                            <ul id="expenseList" class="item-list compact-list"></ul>
+                        </div>
+                    </section>
+
+                    <!-- bottom right: ai recipe generator -->
+                    <section class="card recipe-card" id="recipeCard">
+                        <div class="card-header">
+                            <h2>AI CHEF RECIPE GENERATOR (AI 레시피 추천)</h2>
+                            <span class="menu-dots">⋮</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="mood-bar">
+                                <span class="mood-prompt">오늘 어떤 요리를 원하나요?</span>
+                                <input type="text" id="preferenceInput" placeholder="선택사항 (예: 15분 이내 간단한 요리, 매콤한 메뉴)">
+                            </div>
+
+                            <div class="recipe-box">
+                                <div class="recipe-thumb">🍳</div>
+                                <div id="recipeResult" class="recipe-result">
+                                    왼쪽 냉장고에 재료를 추가한 뒤 아래 'GENERATE RECIPE' 버튼을 눌러주세요.
+                                </div>
+                            </div>
+
+                            <div class="recipe-actions">
+                                <button type="button" id="recipeBtn" class="sage-pill-btn full-btn" onclick="generateRecipe()">
+                                    GENERATE RECIPE (AI 레시피 추천받기)
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
     </div>
 
-    <ul id="ingredientList"></ul>
-
     <script src="script.js"></script>
-    
 </body>
 </html>
+    
+            
