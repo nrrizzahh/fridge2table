@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderIngredients();
     renderBudget();
     setupEnterKeyEvents();
+    setupUiButtons();
 });
 
 function setupEnterKeyEvents() {
@@ -33,6 +34,32 @@ function setupEnterKeyEvents() {
     if (limitInput) {
         limitInput.addEventListener("keypress", e => {
             if (e.key === "Enter") setBudgetLimit();
+        });
+    }
+}
+
+function setupUiButtons() {
+    const navItems = document.querySelectorAll(".nav-item");
+    navItems.forEach(item => {
+        item.addEventListener("click", () => {
+            navItems.forEach(nav => nav.classList.remove("active"));
+            item.classList.add("active");
+        });
+    });
+
+    const bellBtn = document.querySelector(".bell-btn");
+    if (bellBtn) {
+        bellBtn.addEventListener("click", () => {
+            const ingredientCount = getIngredients().length;
+            const limit = getBudgetLimit();
+            const spent = getExpenses().reduce((sum, exp) => sum + Number(exp.amount), 0);
+            const remaining = limit - spent;
+
+            alert(
+                `[Fridge2Table 현황]\n` +
+                `• 냉장고 재료: ${ingredientCount}개\n` +
+                `• 남은 예산: ${formatWon(remaining)}`
+            );
         });
     }
 }
@@ -124,8 +151,9 @@ function setBudgetLimit() {
     const input = document.getElementById("budgetLimitInput");
     const limit = Number(input.value);
 
-    if (isNaN(limit) || limit < 0) {
+    if (input.value.trim() === "" || isNaN(limit) || limit < 0) {
         alert("올바른 예산을 입력해주세요.");
+        input.focus();
         return;
     }
 
@@ -173,6 +201,36 @@ function deleteExpense(id) {
     saveExpenses(updated);
     renderBudget();
 }
+
+function updateSpendingTrend(expenses) {
+    const areaPath = document.querySelector(".trend-svg path:nth-of-type(1)");
+    const linePath = document.querySelector(".trend-svg path:nth-of-type(2)");
+    if (!areaPath || !linePath) return;
+
+    if (expenses.length === 0) {
+        linePath.setAttribute("d", "M0,58 L300,58");
+        areaPath.setAttribute("d", "M0,58 L300,58 L300,65 L0,65 Z");
+        return;
+    }
+
+    const amounts = expenses.map(exp => Number(exp.amount));
+    const maxAmount = Math.max(...amounts, 1);
+
+    const points = amounts.map((amt, index) => {
+        const x = amounts.length === 1 ? 300 : Math.round((index / (amounts.length - 1)) * 300);
+        const y = Math.round(56 - (amt / maxAmount) * 44);
+        return `${x},${y}`;
+    });
+
+    const lineD = amounts.length === 1
+        ? `M0,58 L${points[0]}`
+        : `M${points.join(" L")}`;
+
+    linePath.setAttribute("d", lineD);
+    areaPath.setAttribute("d", `${lineD} L300,65 L0,65 Z`);
+}
+
+updateSpendingTrend(expenses);
 
 function renderBudget() {
     const limit = getBudgetLimit();
