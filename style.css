@@ -12,7 +12,7 @@ body {
 
 .app-container {
     display: flex;
-    min-height: 100vh;.item-sub {
+    min-height: 100vh;
     font-size: 12px;
     color: #5c6b60;
     margin-left: 6px;

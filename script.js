@@ -85,7 +85,7 @@ function renderIngredients() {
     list.innerHTML = "";
 
     if (items.length === 0) {
-        list.innerHTML = <li class="empty-msg">냉장고가 비어 있습니다. 위에서 재료를 추가해 주세요!</li>;
+        list.innerHTML = `<li class="empty-msg">냉장고가 비어 있습니다. 위에서 재료를 추가해 주세요!</li>`;
         return;
     }
 
@@ -93,7 +93,7 @@ function renderIngredients() {
         const li = document.createElement("li");
 
         const info = document.createElement("div");
-        info.innerHTML = <strong>🥗 ${escapeHtml(item.name)}</strong><span class="item-sub">(${escapeHtml(item.quantity)})</span>;
+        info.innerHTML = `<strong>🥗 ${escapeHtml(item.name)}</strong><span class="item-sub">(${escapeHtml(item.quantity)})</span>`;
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -181,7 +181,7 @@ function renderBudget() {
     const remaining = limit - spent;
 
     // update text stats
-    document.getElementById("budgetRatioText").textContent = ${formatWon(spent)} / ${formatWon(limit)};
+    document.getElementById("budgetRatioText").textContent = `${formatWon(spent)} / ${formatWon(limit)}`;
 
     const remainingEl = document.getElementById("remainingBudgetText");
     remainingEl.textContent = formatWon(remaining);
@@ -196,8 +196,8 @@ function renderBudget() {
         const clampedPercent = Math.min(100, Math.max(0, rawPercent));
         const ringColor = spent > limit ? "#d9534f" : "#85a58b";
 
-        percentText.textContent = ${rawPercent}%;
-        donut.style.background = conic-gradient(${ringColor} 0% ${clampedPercent}%, #dce5de ${clampedPercent}% 100%);
+        percentText.textContent = `${rawPercent}%`;
+        donut.style.background = `conic-gradient(${ringColor} 0% ${clampedPercent}%, #dce5de ${clampedPercent}% 100%)`;
     } else {
         percentText.textContent = "0%";
         donut.style.background = "conic-gradient(#85a58b 0% 0%, #dce5de 0% 100%)";
@@ -208,7 +208,7 @@ function renderBudget() {
     list.innerHTML = "";
 
     if (expenses.length === 0) {
-        list.innerHTML = <li class="empty-msg">기록된 지출 내역이 없습니다.</li>;
+        list.innerHTML = `<li class="empty-msg">기록된 지출 내역이 없습니다.</li>`;
         return;
     }
 
@@ -216,7 +216,7 @@ function renderBudget() {
         const li = document.createElement("li");
 
         const info = document.createElement("div");
-        info.innerHTML = <strong>💳 ${escapeHtml(exp.title)}</strong><span class="item-sub">${formatWon(exp.amount)}</span>;
+        info.innerHTML = `<strong>💳 ${escapeHtml(exp.title)}</strong><span class="item-sub">${formatWon(exp.amount)}</span>`;
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -242,9 +242,9 @@ async function generateRecipe() {
         return;
     }
 
-    const apiKEY = getGeminiApiKey();
-    if (!apiKEY) {
-        resultBox.textContent = "API 키가 입력되지 않아 레시피를 생활할 수 있습니다.";
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) {
+        resultBox.textContent = "API 키가 입력되지 않아 레시피를 생성할 수 없습니다.";
         return;
     }
 
@@ -254,7 +254,7 @@ async function generateRecipe() {
 
     const prompt = `냉장고에 남은 재료로 식단을 추천해 주는 Fridge2Table 서비스입니다.
 남은 재료: ${ingredientText}
-${preference ? 추가 요청사항: ${preference} : ""}
+${preference ? `추가 요청사항: ${preference}` : ""}
 이 재료들을 활용해서 만들 수 있는 간단한 요리 1가지를 추천해 주세요.
 - 요리 이름
 - 예상 조리 시간
@@ -285,13 +285,13 @@ ${preference ? 추가 요청사항: ${preference} : ""}
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error?.message || "요청에 실패했습니다.");
+            throw new Error(data.error?.message || "요청에 실패했습니다.);
         }
 
         const recipeText = data.candidates?.[0]?.content?.parts?.[0]?.text;
         resultBox.textContent = recipeText || "레시피를 불러오지 못했습니다. 다시 시도해 주세요.";
     } catch (error) {
-        resultBox.textContent = 오류가 발생했습니다: ${error.message};
+        resultBox.textContent = `오류가 발생했습니다: ${error.message}`;
     } finally {
         btn.disabled = false;
         btn.textContent = "GENERATE RECIPE (AI 레시피 추천받기)";
@@ -300,7 +300,7 @@ ${preference ? 추가 요청사항: ${preference} : ""}
 
 // helper functions
 function formatWon(num) {
-    return ₩${Number(num).toLocaleString("ko-KR")};
+    return `₩${Number(num).toLocaleString("ko-KR")}`;
 }
 
 function escapeHtml(text) {
