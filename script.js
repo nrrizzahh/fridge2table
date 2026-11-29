@@ -36,6 +36,13 @@ function setupEnterKeyEvents() {
             if (e.key === "Enter") setBudgetLimit();
         });
     }
+
+    const prefInput = document.getElementById("preferenceInput");
+    if (prefInput) {
+        prefInput.addEventListener("keypress", e => {
+            if (e.key === "Enter") generateRecipe();
+        });
+    }
 }
 
 function setupUiButtons() {
@@ -60,6 +67,18 @@ function setupUiButtons() {
                 `• 냉장고 재료: ${ingredientCount}개\n` +
                 `• 남은 예산: ${formatWon(remaining)}`
             );
+        });
+    }
+
+    const recipeMenu = document.querySelector("#recipeCard .menu-dots");
+    if (recipeMenu) {
+        recipeMenu.style.cursor = "pointer";
+        recipeMenu.title = "API 키 재설정";
+        recipeMenu.addEventListener("click", () => {
+            if (confirm("저장된 Gemini API 키를 삭제하고 다시 입력할까요?")) {
+                localStorage.removeItem("fridge2table_gemini_api_key");
+                alert("API 키가 초기화되었습니다. 다음 레시피 생성 시 새 키를 입력해 주세요.");
+            }
         });
     }
 }
@@ -343,6 +362,9 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
         const data = await response.json();
 
         if (!response.ok) {
+            if (response.status === 400 || response.status === 401 || response.status === 403) {
+                localStorage.removeItem("fridge2table_gemini_api_key");
+            }
             throw new Error(data.error?.message || "요청에 실패했습니다.");
         }
 
