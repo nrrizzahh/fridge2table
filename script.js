@@ -343,7 +343,7 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error?.message || "요청에 실패했습니다.);
+            throw new Error(data.error?.message || '"요청에 실패했습니다.');
         }
 
         const recipeText = data.candidates?.[0]?.content?.parts?.[0]?.text;
