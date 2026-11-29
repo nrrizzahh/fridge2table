@@ -230,8 +230,6 @@ function updateSpendingTrend(expenses) {
     areaPath.setAttribute("d", `${lineD} L300,65 L0,65 Z`);
 }
 
-updateSpendingTrend(expenses);
-
 function renderBudget() {
     const limit = getBudgetLimit();
     const expenses = getExpenses();
@@ -260,6 +258,8 @@ function renderBudget() {
         percentText.textContent = "0%";
         donut.style.background = "conic-gradient(#85a58b 0% 0%, #dce5de 0% 100%)";
     }
+
+    updateSpendingTrend(expenses);
 
     // expense list
     const list = document.getElementById("expenseList");
@@ -343,7 +343,7 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error?.message || '"요청에 실패했습니다.');
+            throw new Error(data.error?.message || "요청에 실패했습니다.");
         }
 
         const recipeText = data.candidates?.[0]?.content?.parts?.[0]?.text;
