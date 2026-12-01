@@ -354,7 +354,7 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
                         {
                             parts: [{ text: prompt }]
                         }
-                    ]
+                    ],
                     generationConfig: {
                         maxOutputTokens: 400
                     }
