@@ -14,11 +14,11 @@
 - 남은 예산 계산 (초과 시 빨간색 표시), 도넛 차트 및 추이 그래프 실시간 반영
 - 예산과 지출 내역 `localStorage` 자동 저장
  
-AI 레시피 추천
+AI 레시피 추천 (AI Chef Recipe Generator)
 - 현재 냉장고 재료와 선택 요청사항을 바탕으로 Google Gemini API(`gemini-3.8-flash`)로 레시피 추천
 - 보안 처리: API 키를 코드에 직접 넣지 않고 처음 실행 시 입력한 키를 브라우저  `localStorage`에만 저장
 
-# 사용 기술 (AI Chef Recipe Generator)
+# 사용 기술
 
 - Frontend: HTML, CSS, JavaScript
 - Storage: 브라우저 `localStorage`
