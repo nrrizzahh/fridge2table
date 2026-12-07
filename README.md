@@ -1,7 +1,7 @@
 # fridge2table
 
 냉장고 재료 관리, 월 식비 예산 관리, AI 레시피 추천을 한 화면에서 사용할 수 있는 웹 대시보드입니다.
-링크: https://nrrizzahh.github.io/fridge2table/
+링크: https://fridge2table-1.onrender.com/
 
 # 주요 기능 
 
