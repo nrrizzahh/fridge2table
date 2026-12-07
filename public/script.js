@@ -1,48 +1,41 @@
-const STORAGE_KEYS = {
-    ingredients: "fridge2table_ingredients",
-    budgetLimit: "fridge2table_budget_limit",
-    expenses: "fridge2table_expenses"
+let currentUser = sessionStorage.getItem("fridge2table_user") || "";
+let state = {
+    ingredients: [],
+    budgetLimit: 0,
+    expenses: []
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-    renderIngredients();
-    renderBudget();
     setupEnterKeyEvents();
     setupUiButtons();
+
+    if (currentUser) {
+        hideLogin();
+        loadDataFromServer();
+    }
 });
 
 function setupEnterKeyEvents() {
+    ["loginUsername", "loginPassword"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    });
+
     ["ingredientInput", "quantityInput"].forEach(id => {
         const el = document.getElementById(id);
-        if (el) {
-            el.addEventListener("keypress", e => {
-                if (e.key === "Enter") addIngredient();
-            });
-        }
+        if (el) el.addEventListener("keydown", e => { if (e.key === "Enter") addIngredient(); });
     });
 
     ["expenseTitleInput", "expenseAmountInput"].forEach(id => {
         const el = document.getElementById(id);
-        if (el) {
-            el.addEventListener("keypress", e => {
-                if (e.key === "Enter") addExpense();
-            });
-        }
+        if (el) el.addEventListener("keydown", e => { if (e.key === "Enter") addExpense(); });
     });
 
     const limitInput = document.getElementById("budgetLimitInput");
-    if (limitInput) {
-        limitInput.addEventListener("keypress", e => {
-            if (e.key === "Enter") setBudgetLimit();
-        });
-    }
+    if (limitInput) limitInput.addEventListener("keydown", e => { if (e.key === "Enter") setBudgetLimit(); });
 
     const prefInput = document.getElementById("preferenceInput");
-    if (prefInput) {
-        prefInput.addEventListener("keypress", e => {
-            if (e.key === "Enter") generateRecipe();
-        });
-    }
+    if (prefInput) prefInput.addEventListener("keydown", e => { if (e.key === "Enter") generateRecipe(); });
 }
 
 function setupUiButtons() {
@@ -57,42 +50,72 @@ function setupUiButtons() {
     const bellBtn = document.querySelector(".bell-btn");
     if (bellBtn) {
         bellBtn.addEventListener("click", () => {
-            const ingredientCount = getIngredients().length;
-            const limit = getBudgetLimit();
-            const spent = getExpenses().reduce((sum, exp) => sum + Number(exp.amount), 0);
-            const remaining = limit - spent;
-
+            const spent = state.expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+            const remaining = state.budgetLimit - spent;
             alert(
-                `[Fridge2Table 현황]\n` +
-                `• 냉장고 재료: ${ingredientCount}개\n` +
+                `[Fridge2Table 현황 - ${currentUser}]\n` +
+                `• 냉장고 재료: ${state.ingredients.length}개\n` +
                 `• 남은 예산: ${formatWon(remaining)}`
             );
         });
     }
+}
 
-    const recipeMenu = document.querySelector("#recipeCard .menu-dots");
-    if (recipeMenu) {
-        recipeMenu.style.cursor = "pointer";
-        recipeMenu.title = "API 키 재설정";
-        recipeMenu.addEventListener("click", () => {
-            if (confirm("저장된 Gemini API 키를 삭제하고 다시 입력할까요?")) {
-                localStorage.removeItem("fridge2table_gemini_api_key");
-                alert("API 키가 초기화되었습니다. 다음 레시피 생성 시 새 키를 입력해 주세요.");
-            }
+// Login & Logout
+async function login() {
+    const username = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value.trim();
+    const errorEl = document.getElementById("loginError");
+    errorEl.textContent = "";
+
+    try {
+        const res = await fetch("/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
         });
+        const data = await res.json();
+
+        if (!res.ok) {
+            errorEl.textContent = data.error || "로그인 실패";
+            return;
+        }
+
+        currentUser = data.username;
+        sessionStorage.setItem("fridge2table_user", currentUser);
+        hideLogin();
+        await loadDataFromServer();
+    } catch {
+        errorEl.textContent = "서버와 연결할 수 없습니다.";
     }
 }
 
-// fridge inventory
-function getIngredients() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.ingredients)) || [];
+function logout() {
+    currentUser = "";
+    sessionStorage.removeItem("fridge2table_user");
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("loginOverlay").classList.remove("hidden");
 }
 
-function saveIngredients(items) {
-    localStorage.setItem(STORAGE_KEYS.ingredients, JSON.stringify(items));
+function hideLogin() {
+    document.getElementById("loginOverlay").classList.add("hidden");
+    document.getElementById("currentUserBadge").textContent = `${currentUser}님`;
 }
 
-function addIngredient() {
+// Load initial/current data from Express server
+async function loadDataFromServer() {
+    const res = await fetch(`/api/data?user=${encodeURIComponent(currentUser)}`);
+    if (!res.ok) {
+        logout();
+        return;
+    }
+    state = await res.json();
+    renderIngredients();
+    renderBudget();
+}
+
+// Fridge inventory
+async function addIngredient() {
     const nameInput = document.getElementById("ingredientInput");
     const qtyInput = document.getElementById("quantityInput");
     const name = nameInput.value.trim();
@@ -104,14 +127,12 @@ function addIngredient() {
         return;
     }
 
-    const items = getIngredients();
-    items.push({
-        id: Date.now() + Math.random(),
-        name,
-        quantity: quantity || "수량 없음"
+    const res = await fetch("/api/ingredients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: currentUser, name, quantity })
     });
-
-    saveIngredients(items);
+    state.ingredients = await res.json();
     renderIngredients();
 
     nameInput.value = "";
@@ -119,25 +140,25 @@ function addIngredient() {
     nameInput.focus();
 }
 
-function deleteIngredient(id) {
-    const updated = getIngredients().filter(item => item.id !== id);
-    saveIngredients(updated);
+async function deleteIngredient(id) {
+    const res = await fetch(`/api/ingredients/${id}?user=${encodeURIComponent(currentUser)}`, {
+        method: "DELETE"
+    });
+    state.ingredients = await res.json();
     renderIngredients();
 }
 
 function renderIngredients() {
     const list = document.getElementById("ingredientList");
-    const items = getIngredients();
     list.innerHTML = "";
 
-    if (items.length === 0) {
+    if (state.ingredients.length === 0) {
         list.innerHTML = `<li class="empty-msg">냉장고가 비어 있습니다. 위에서 재료를 추가해 주세요!</li>`;
         return;
     }
 
-    items.forEach(item => {
+    state.ingredients.forEach(item => {
         const li = document.createElement("li");
-
         const info = document.createElement("div");
         info.innerHTML = `<strong>🥗 ${escapeHtml(item.name)}</strong><span class="item-sub">(${escapeHtml(item.quantity)})</span>`;
 
@@ -153,20 +174,8 @@ function renderIngredients() {
     });
 }
 
-// budget tracker and chart
-function getBudgetLimit() {
-    return Number(localStorage.getItem(STORAGE_KEYS.budgetLimit)) || 0;
-}
-
-function getExpenses() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.expenses)) || [];
-}
-
-function saveExpenses(expenses) {
-    localStorage.setItem(STORAGE_KEYS.expenses, JSON.stringify(expenses));
-}
-
-function setBudgetLimit() {
+// Budget tracker & chart
+async function setBudgetLimit() {
     const input = document.getElementById("budgetLimitInput");
     const limit = Number(input.value);
 
@@ -176,15 +185,20 @@ function setBudgetLimit() {
         return;
     }
 
-    localStorage.setItem(STORAGE_KEYS.budgetLimit, String(limit));
+    const res = await fetch("/api/budget", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: currentUser, limit })
+    });
+    const data = await res.json();
+    state.budgetLimit = data.budgetLimit;
     input.value = "";
     renderBudget();
 }
 
-function addExpense() {
+async function addExpense() {
     const titleInput = document.getElementById("expenseTitleInput");
     const amountInput = document.getElementById("expenseAmountInput");
-
     const title = titleInput.value.trim();
     const amount = Number(amountInput.value);
 
@@ -193,21 +207,18 @@ function addExpense() {
         titleInput.focus();
         return;
     }
-
     if (!amount || amount <= 0) {
         alert("0보다 큰 금액을 입력해주세요.");
         amountInput.focus();
         return;
     }
 
-    const expenses = getExpenses();
-    expenses.push({
-        id: Date.now() + Math.random(),
-        title,
-        amount
+    const res = await fetch("/api/expenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: currentUser, title, amount })
     });
-
-    saveExpenses(expenses);
+    state.expenses = await res.json();
     renderBudget();
 
     titleInput.value = "";
@@ -215,9 +226,11 @@ function addExpense() {
     titleInput.focus();
 }
 
-function deleteExpense(id) {
-    const updated = getExpenses().filter(exp => exp.id !== id);
-    saveExpenses(updated);
+async function deleteExpense(id) {
+    const res = await fetch(`/api/expenses/${id}?user=${encodeURIComponent(currentUser)}`, {
+        method: "DELETE"
+    });
+    state.expenses = await res.json();
     renderBudget();
 }
 
@@ -241,28 +254,23 @@ function updateSpendingTrend(expenses) {
         return `${x},${y}`;
     });
 
-    const lineD = amounts.length === 1
-        ? `M0,58 L${points[0]}`
-        : `M${points.join(" L")}`;
-
+    const lineD = amounts.length === 1 ? `M0,58 L${points[0]}` : `M${points.join(" L")}`;
     linePath.setAttribute("d", lineD);
     areaPath.setAttribute("d", `${lineD} L300,65 L0,65 Z`);
 }
 
 function renderBudget() {
-    const limit = getBudgetLimit();
-    const expenses = getExpenses();
+    const limit = state.budgetLimit;
+    const expenses = state.expenses;
     const spent = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
     const remaining = limit - spent;
 
-    // update text stats
     document.getElementById("budgetRatioText").textContent = `${formatWon(spent)} / ${formatWon(limit)}`;
 
     const remainingEl = document.getElementById("remainingBudgetText");
     remainingEl.textContent = formatWon(remaining);
     remainingEl.style.color = remaining < 0 ? "#c62828" : "#2d3730";
 
-    // update chart ring (donut)
     const donut = document.getElementById("budgetDonut");
     const percentText = document.getElementById("budgetPercentText");
 
@@ -270,7 +278,6 @@ function renderBudget() {
         const rawPercent = Math.round((spent / limit) * 100);
         const clampedPercent = Math.min(100, Math.max(0, rawPercent));
         const ringColor = spent > limit ? "#d9534f" : "#85a58b";
-
         percentText.textContent = `${rawPercent}%`;
         donut.style.background = `conic-gradient(${ringColor} 0% ${clampedPercent}%, #dce5de ${clampedPercent}% 100%)`;
     } else {
@@ -280,7 +287,6 @@ function renderBudget() {
 
     updateSpendingTrend(expenses);
 
-    // expense list
     const list = document.getElementById("expenseList");
     list.innerHTML = "";
 
@@ -291,7 +297,6 @@ function renderBudget() {
 
     expenses.forEach(exp => {
         const li = document.createElement("li");
-
         const info = document.createElement("div");
         info.innerHTML = `<strong>💳 ${escapeHtml(exp.title)}</strong><span class="item-sub">${formatWon(exp.amount)}</span>`;
 
@@ -307,72 +312,34 @@ function renderBudget() {
     });
 }
 
-// ai recipe generator
+// AI recipe generator (via Express server)
 async function generateRecipe() {
-    const ingredients = getIngredients();
     const preference = document.getElementById("preferenceInput").value.trim();
     const resultBox = document.getElementById("recipeResult");
     const btn = document.getElementById("recipeBtn");
 
-    if (ingredients.length === 0) {
+    if (state.ingredients.length === 0) {
         resultBox.textContent = "먼저 왼쪽 냉장고에 재료를 1개 이상 추가해 주세요.";
         return;
     }
-
-    const apiKey = getGeminiApiKey();
-    if (!apiKey) {
-        resultBox.textContent = "API 키가 입력되지 않아 레시피를 생성할 수 없습니다.";
-        return;
-    }
-
-    const ingredientText = ingredients
-        .map(item => `${item.name} (${item.quantity})`)
-        .join(", ");
-
-    const prompt = `냉장고에 남은 재료로 식단을 추천해 주는 Fridge2Table 서비스입니다.
-남은 재료: ${ingredientText}
-${preference ? `추가 요청사항: ${preference}` : ""}
-이 재료들을 활용해서 만들 수 있는 간단한 요리 1가지를 추천해 주세요.
-- 요리 이름
-- 예상 조리 시간
-- 간단한 조리 순서`;
 
     btn.disabled = true;
     btn.textContent = "생성 중...";
     resultBox.textContent = "AI가 레시피를 생성하고 있습니다...";
 
     try {
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    contents: [
-                        {
-                            parts: [{ text: prompt }]
-                        }
-                    ],
-                    generationConfig: {
-                        maxOutputTokens: 400
-                    }
-                })
-            }
-        );
+        const res = await fetch("/api/recipe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user: currentUser, preference })
+        });
+        const data = await res.json();
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            if (response.status === 400 || response.status === 401 || response.status === 403) {
-                localStorage.removeItem("fridge2table_gemini_api_key");
-            }
-            throw new Error(data.error?.message || "요청에 실패했습니다.");
+        if (!res.ok) {
+            throw new Error(data.error || "요청에 실패했습니다.");
         }
 
-        const recipeText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        resultBox.textContent = recipeText || "레시피를 불러오지 못했습니다. 다시 시도해 주세요.";
+        resultBox.textContent = data.recipe;
     } catch (error) {
         resultBox.textContent = `오류가 발생했습니다: ${error.message}`;
     } finally {
@@ -381,7 +348,6 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
     }
 }
 
-// helper functions
 function formatWon(num) {
     return `₩${Number(num).toLocaleString("ko-KR")}`;
 }
@@ -390,15 +356,4 @@ function escapeHtml(text) {
     const div = document.createElement("div");
     div.textContent = text;
     return div.innerHTML;
-}
-
-function getGeminiApiKey() {
-    let apiKey = localStorage.getItem("fridge2table_gemini_api_key");
-    if (!apiKey) {
-        apiKey = prompt("Gemini API Key를 입력해주세요: ");
-        if (apiKey && apiKey.trim()) {
-            localStorage.setItem("fridge2table_gemini_api_key", apiKey.trim());
-        }
-    }
-    return apiKey ? apiKey.trim() : "";
 }

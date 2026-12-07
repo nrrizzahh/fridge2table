@@ -7,6 +7,23 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <body>
+    <!-- Login Screen -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-logo">🧊</div>
+            <h2>Fridge2Table</h2>
+            <p class="login-sub">냉장고 재료 관리 · 식비 예산 · AI 레시피</p>
+            <input type="text" id="loginUsername" placeholder="아이디 (test 또는 admin)">
+            <input type="password" id="loginPassword" placeholder="비밀번호 (1234)">
+            <button type="button" class="full-btn" onclick="login()">로그인</button>
+            <p id="loginError" class="login-error"></p>
+            <div class="login-hint">
+                기본 계정: <strong>test / 1234</strong> 또는 <strong>admin / 1234</strong>
+            </div>
+        </div>
+    </div>
+
     <div class="app-container">
         <!-- left sidebar -->
         <aside class="sidebar">
@@ -40,6 +57,8 @@
                     <span>냉장고 재료 관리 &middot; 예산 트래커 &middot; AI 레시피 추천</span>
                 </div>
                 <div class="top-actions">
+                    <span id="currentUserBadge" class="user-badge"></span>
+                    <button type="button" class="logout-btn" onclick="logout()">로그아웃</button>
                     <div class="avatar">🧑‍🍳</div>
                     <button type="button" class="bell-btn" title="알림">🔔</button>
                 </div>

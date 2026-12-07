@@ -13,9 +13,6 @@ body {
 .app-container {
     display: flex;
     min-height: 100vh;
-    font-size: 12px;
-    color: #5c6b60;
-    margin-left: 6px;
 }
 
 /* left sidebar */
@@ -452,7 +449,77 @@ button:disabled {
         grid-template-columns: 1fr;
     }
 
-     .top-title-group span {
+    .top-title-group span {
         display: none;
     }
+}
+
+/* login overlay */
+.login-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(233, 239, 233, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+}
+
+.login-overlay.hidden {
+    display: none;
+}
+
+.login-card {
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(45, 65, 50, 0.12);
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+}
+
+.login-logo {
+    font-size: 36px;
+}
+
+.login-sub {
+    font-size: 12px;
+    color: #5c6b60;
+    margin-bottom: 6px;
+}
+
+.login-error {
+    color: #c62828;
+    font-size: 12px;
+    min-height: 16px;
+}
+
+.login-hint {
+    background: #f3f6f4;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 12px;
+    color: #4a574d;
+}
+
+.user-badge {
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 4px 10px;
+    border-radius: 12px;
+}
+
+.logout-btn {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.logout-btn:hover {
+    background: rgba(255, 255, 255, 0.35);
 }
