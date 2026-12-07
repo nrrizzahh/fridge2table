@@ -90,6 +90,34 @@ async function login() {
     }
 }
 
+async function signup() {
+    const username = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value.trim();
+    const errorEl = document.getElementById("loginError");
+    errorEl.textContent = "";
+
+    try {
+        const res = await fetch("/api/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            errorEl.textContent = data.error || "회원가입 실패";
+            return;
+        }
+
+        currentUser = data.username;
+        sessionStorage.setItem("fridge2table_user", currentUser);
+        hideLogin();
+        await loadDataFromServer();
+    } catch {
+        errorEl.textContent = "서버와 연결할 수 없습니다.";
+    }
+}
+
 function logout() {
     currentUser = "";
     sessionStorage.removeItem("fridge2table_user");

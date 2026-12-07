@@ -523,3 +523,16 @@ button:disabled {
 .logout-btn:hover {
     background: rgba(255, 255, 255, 0.35);
 }
+
+.login-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.signup-btn {
+    background-color: #5c7a62;
+}
+
+.signup-btn:hover {
+    background-color: #4a644f;
+}

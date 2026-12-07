@@ -8,7 +8,7 @@
 </head>
 <body>
     <body>
-    <!-- Login Screen -->
+    <!-- login screen -->
     <div id="loginOverlay" class="login-overlay">
         <div class="login-card">
             <div class="login-logo">🧊</div>
@@ -16,7 +16,10 @@
             <p class="login-sub">냉장고 재료 관리 · 식비 예산 · AI 레시피</p>
             <input type="text" id="loginUsername" placeholder="아이디 (test 또는 admin)">
             <input type="password" id="loginPassword" placeholder="비밀번호 (1234)">
-            <button type="button" class="full-btn" onclick="login()">로그인</button>
+            <div class="login-actions">
+                <button type="button" class="full-btn" onclick="login()">로그인</button>
+                <button type="button" class="full-btn signup-btn" onclick="signup()">회원가입</button>
+            </div>
             <p id="loginError" class="login-error"></p>
             <div class="login-hint">
                 기본 계정: <strong>test / 1234</strong> 또는 <strong>admin / 1234</strong>

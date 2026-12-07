@@ -7,13 +7,13 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// 1. Default accounts pre-loaded on server startup (test & admin)
+// default accounts pre-loaded on server startup (test & admin)
 const USERS = {
     test: { password: "1234", role: "user" },
     admin: { password: "1234", role: "admin" }
 };
 
-// 2. Default initial data pre-loaded for each account
+// default initial data pre-loaded for each account
 const userData = {
     test: {
         ingredients: [
@@ -38,7 +38,7 @@ const userData = {
     }
 };
 
-// Login API
+// login API
 app.post("/api/login", (req, res) => {
     const { username, password } = req.body;
     const account = USERS[username];
@@ -50,7 +50,22 @@ app.post("/api/login", (req, res) => {
     res.json({ ok: true, username, role: account.role });
 });
 
-// Get all user data
+// sign Up API
+app.post("/api/signup", (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+        return res.status(400).json({ error: "아이디와 비밀번호를 모두 입력해주세요." });
+    }
+    if (USERS[username]) {
+        return res.status(409).json({ error: "이미 존재하는 아이디입니다." });
+    }
+
+    USERS[username] = { password, role: "user" };
+    userData[username] = { ingredients: [], budgetLimit: 0, expenses: [] };
+    res.json({ ok: true, username });
+});
+
+// all user data, including ingredients, budget limit, and expenses
 app.get("/api/data", (req, res) => {
     const user = req.query.user;
     if (!userData[user]) {
@@ -59,7 +74,6 @@ app.get("/api/data", (req, res) => {
     res.json(userData[user]);
 });
 
-// Add ingredient
 app.post("/api/ingredients", (req, res) => {
     const { user, name, quantity } = req.body;
     if (!userData[user]) return res.status(404).json({ error: "사용자를 찾을 수 없습니다." });
@@ -74,7 +88,6 @@ app.post("/api/ingredients", (req, res) => {
     res.json(userData[user].ingredients);
 });
 
-// Delete ingredient
 app.delete("/api/ingredients/:id", (req, res) => {
     const user = req.query.user;
     const id = Number(req.params.id);
@@ -84,7 +97,7 @@ app.delete("/api/ingredients/:id", (req, res) => {
     res.json(userData[user].ingredients);
 });
 
-// Set monthly budget limit
+// monthly budget limit
 app.post("/api/budget", (req, res) => {
     const { user, limit } = req.body;
     if (!userData[user]) return res.status(404).json({ error: "사용자를 찾을 수 없습니다." });
@@ -93,7 +106,7 @@ app.post("/api/budget", (req, res) => {
     res.json({ budgetLimit: userData[user].budgetLimit });
 });
 
-// Add expense
+// add expense
 app.post("/api/expenses", (req, res) => {
     const { user, title, amount } = req.body;
     if (!userData[user]) return res.status(404).json({ error: "사용자를 찾을 수 없습니다." });
@@ -110,7 +123,7 @@ app.post("/api/expenses", (req, res) => {
     res.json(userData[user].expenses);
 });
 
-// Delete expense
+// delete expense
 app.delete("/api/expenses/:id", (req, res) => {
     const user = req.query.user;
     const id = Number(req.params.id);
@@ -120,7 +133,7 @@ app.delete("/api/expenses/:id", (req, res) => {
     res.json(userData[user].expenses);
 });
 
-// AI Recipe Generator (calls Gemini safely from the server)
+// AI Recipe Generator 
 app.post("/api/recipe", async (req, res) => {
     const { user, preference } = req.body;
     if (!userData[user]) return res.status(404).json({ error: "사용자를 찾을 수 없습니다." });
