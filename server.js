@@ -188,13 +188,13 @@ const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
                 return res.json({ recipe });
             }
 
-            // If 429 (quota) or 503 (overloaded), try the next model
+            // if 429 or 503,try the next model
             if (response.status !== 429 && response.status !== 503) {
                 return res.status(response.status).json({ error: data.error?.message || "AI 요청 실패" });
             }
         }
 
-        // Safe fallback if all free-tier quotas are temporarily exhausted
+        // safe fallback if all free-tier quotas are temporarily exhausted
         const mainItem = ingredients[0].name;
         const allItems = ingredients.map(i => i.name).join(", ");
         return res.json({
