@@ -170,7 +170,12 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
                     headers: { "Content-Type": "application/json" },
                     signal: AbortSignal.timeout(15000),
                     body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }]
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            thinkingConfig: {
+                                thinkingLevel: "low"
+                            }
+                        }
                     })
                 }
             );
