@@ -151,7 +151,7 @@ app.post("/api/recipe", async (req, res) => {
     const ingredientText = ingredients.map(item => `${item.name} (${item.quantity})`).join(", ");
     const prompt = `냉장고에 남은 재료로 식단을 추천해 주는 Fridge2Table 서비스입니다.
 남은 재료: ${ingredientText}
-${preference ? 추가 요청사항: ${preference} : ""}
+${preference ? `추가 요청사항: ${preference}` : ""}
 인사말 없이 바로 아래 형식에 맞춰 간단한 요리 1가지를 추천해 주세요. 마크다운 기호(*, **, #)는 사용하지 마세요.
 - 요리 이름:
 - 예상 조리 시간:
@@ -164,8 +164,7 @@ ${preference ? 추가 요청사항: ${preference} : ""}
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: { maxOutputTokens: 2048 }
+                    contents: [{ parts: [{ text: prompt }] }]
                 })
             }
         );
@@ -175,8 +174,11 @@ ${preference ? 추가 요청사항: ${preference} : ""}
             return res.status(response.status).json({ error: data.error?.message || "AI 요청 실패" });
         }
 
-        const recipe = data.candidates?.[0]?.content?.parts?.[0]?.text || "레시피를 불러오지 못했습니다.";
-        res.json({ recipe });
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const recipe = parts
+            .filter(p => !p.thought && p.text)
+            .map(p => p.text)
+            .join("") || "레시피를 불러오지 못했습니다.";
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
