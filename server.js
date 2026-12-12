@@ -198,6 +198,7 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
     } catch (error) {
         res.status(500).json({ error: "AI 응답 시간이 초과되었거나 서버가 혼잡합니다. 잠시 후 다시 눌러주세요." });
     }
+});
 
 app.listen(PORT, () => {
     console.log(`Fridge2Table server running at http://localhost:${PORT}`);
