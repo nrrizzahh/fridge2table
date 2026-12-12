@@ -151,11 +151,11 @@ app.post("/api/recipe", async (req, res) => {
     const ingredientText = ingredients.map(item => `${item.name} (${item.quantity})`).join(", ");
     const prompt = `냉장고에 남은 재료로 식단을 추천해 주는 Fridge2Table 서비스입니다.
 남은 재료: ${ingredientText}
-${preference ? `추가 요청사항: ${preference}` : ""}
-이 재료들을 활용해서 만들 수 있는 간단한 요리 1가지를 추천해 주세요.
-- 요리 이름
-- 예상 조리 시간
-- 3~4단계의 간단한 조리 순서`;
+${preference ? 추가 요청사항: ${preference} : ""}
+인사말 없이 바로 아래 형식에 맞춰 간단한 요리 1가지를 추천해 주세요. 마크다운 기호(*, **, #)는 사용하지 마세요.
+- 요리 이름:
+- 예상 조리 시간:
+- 간단한 조리 순서 (3~4단계):`;
 
     try {
         const response = await fetch(
@@ -165,7 +165,7 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: { maxOutputTokens: 400 }
+                    generationConfig: { maxOutputTokens: 2048 }
                 })
             }
         );
