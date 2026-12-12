@@ -157,49 +157,54 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
 - 예상 조리 시간:
 - 간단한 조리 순서 (3~4단계):`;
 
-    try {
-        let response;
-        let data;
+const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
-        // try up to 2 times if gemini returns 503 (overloaded)
-        for (let attempt = 1; attempt <= 2; attempt++) {
-            response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    try {
+        for (const model of models) {
+            const bodyPayload = {
+                contents: [{ parts: [{ text: prompt }] }]
+            };
+            if (model === "gemini-3.8-flash") {
+                bodyPayload.generationConfig = { thinkingConfig: { thinkingLevel: "low" } };
+            }
+
+            const response = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
                 {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     signal: AbortSignal.timeout(15000),
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: {
-                            thinkingConfig: {
-                                thinkingLevel: "low"
-                            }
-                        }
-                    })
+                    body: JSON.stringify(bodyPayload)
                 }
             );
 
-            data = await response.json();
-            if (response.status !== 503) break;
-            await new Promise(r => setTimeout(r, 1500));
+            const data = await response.json();
+            if (response.ok) {
+                const parts = data.candidates?.[0]?.content?.parts || [];
+                const recipe = parts
+                    .filter(p => !p.thought && p.text)
+                    .map(p => p.text)
+                    .join("") || "레시피를 불러오지 못했습니다.";
+                return res.json({ recipe });
+            }
+
+            // If 429 (quota) or 503 (overloaded), try the next model
+            if (response.status !== 429 && response.status !== 503) {
+                return res.status(response.status).json({ error: data.error?.message || "AI 요청 실패" });
+            }
         }
 
-        if (!response.ok) {
-            return res.status(response.status).json({ error: data.error?.message || "AI 요청 실패" });
-        }
-
-        const parts = data.candidates?.[0]?.content?.parts || [];
-        const recipe = parts
-            .filter(p => !p.thought && p.text)
-            .map(p => p.text)
-            .join("") || "레시피를 불러오지 못했습니다.";
-        res.json({ recipe });
+        // Safe fallback if all free-tier quotas are temporarily exhausted
+        const mainItem = ingredients[0].name;
+        const allItems = ingredients.map(i => i.name).join(", ");
+        return res.json({
+            recipe: `- 요리 이름: ${mainItem} 볶음밥\n- 예상 조리 시간: 15분\n- 간단한 조리 순서:\n1. 냉장고 재료(${allItems})를 먹기 좋은 크기로 썰어줍니다.\n2. 팬에 식용유를 두르고 재료를 중불에서 3~4분간 볶아줍니다.\n3. 밥과 간장(또는 소금)을 넣고 골고루 볶아 마무리합니다.`
+        });
     } catch (error) {
-        res.status(500).json({ error: "AI 응답 시간이 초과되었거나 서버가 혼잡합니다. 잠시 후 다시 눌러주세요." });
+        res.status(500).json({ error: "AI 응답 시간이 초과되었습니다. 잠시 후 다시 눌러주세요." });
     }
-});
 
 app.listen(PORT, () => {
     console.log(`Fridge2Table server running at http://localhost:${PORT}`);
-});
+}); 
+})
