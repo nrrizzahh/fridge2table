@@ -158,18 +158,28 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
 - 간단한 조리 순서 (3~4단계):`;
 
     try {
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }]
-                })
-            }
-        );
+        let response;
+        let data;
 
-        const data = await response.json();
+        // try up to 2 times if gemini returns 503 (overloaded)
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            response = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    signal: AbortSignal.timeout(15000),
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                }
+            );
+
+            data = await response.json();
+            if (response.status !== 503) break;
+            await new Promise(r => setTimeout(r, 1500));
+        }
+
         if (!response.ok) {
             return res.status(response.status).json({ error: data.error?.message || "AI 요청 실패" });
         }
@@ -179,10 +189,10 @@ ${preference ? `추가 요청사항: ${preference}` : ""}
             .filter(p => !p.thought && p.text)
             .map(p => p.text)
             .join("") || "레시피를 불러오지 못했습니다.";
+        res.json({ recipe });
     } catch (error) {
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "AI 응답 시간이 초과되었거나 서버가 혼잡합니다. 잠시 후 다시 눌러주세요." });
     }
-});
 
 app.listen(PORT, () => {
     console.log(`Fridge2Table server running at http://localhost:${PORT}`);
