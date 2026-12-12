@@ -203,8 +203,7 @@ const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     } catch (error) {
         res.status(500).json({ error: "AI 응답 시간이 초과되었습니다. 잠시 후 다시 눌러주세요." });
     }
-
+});
 app.listen(PORT, () => {
     console.log(`Fridge2Table server running at http://localhost:${PORT}`);
 }); 
-})
